@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iPage Finder</title>
+<meta name="description" content="Find any iPage document fast: product codes, models, bulletins.">
+<meta name="theme-color" content="#e4002b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="iPage Finder">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,400;100,600;112,800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plain, fast, field tool for drivers; no decoration.
+   IDEA: a transit departure board: one search line, big rows you tap.
+   PICTURE: the search box and its results are the picture.
+   COLOUR and TYPE: white, black, signal red accent, one grey; Archivo wide for titles.
+   LAYOUT: single column, thumb-sized rows, action sheet from the bottom. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#6b6b6b,#a3a3a3);--line:light-dark(#e4e4e4,#2a2a2a);--red:#e4002b;--chip:light-dark(#f3f3f3,#1c1c1c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:720px;margin:0 auto;padding:16px max(4vw,14px) 120px}
+header{border-top:6px solid var(--ink);padding-top:14px}
+h1{font:800 32px/1.05 Archivo,sans-serif;font-stretch:112%;margin:0 0 4px}
+.sub{color:var(--mute);font-size:14px;margin:0 0 14px}
+.search{position:sticky;top:0;background:var(--bg);padding:8px 0 10px;z-index:2}
+.box{display:flex;align-items:center;border:2px solid var(--ink);border-radius:12px;padding:0 6px 0 14px}
+.box input{flex:1;border:0;background:none;color:var(--ink);font:600 19px Archivo,sans-serif;height:56px;outline:none}
+.box button{border:0;background:none;color:var(--mute);font-size:15px;min-width:44px;height:44px;cursor:pointer}
+.box:focus-within{border-color:var(--red)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chips button{border:0;background:var(--chip);color:var(--ink);border-radius:999px;padding:0 14px;height:40px;font:600 15px Archivo,sans-serif;cursor:pointer}
+.chips button:focus-visible,.row:focus-visible,.sheet a:focus-visible,.sheet button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+h2{font:800 15px Archivo,sans-serif;margin:22px 0 4px;color:var(--mute)}
+.count{color:var(--mute);font-size:14px;margin:8px 0 0}
+.row{display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:14px 2px;color:var(--ink);cursor:pointer;font:inherit}
+.row .t{font-weight:600;font-size:17px;line-height:1.3}
+.row .m{grid-column:1;color:var(--mute);font-size:14px}
+.row .k{grid-row:1/3;grid-column:2;align-self:center;text-align:right;font-size:13px;color:var(--mute);white-space:nowrap}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--chip);margin-right:6px;color:var(--ink)}
+.tag.b{background:var(--red);color:#fff}
+.big{color:var(--red);font-weight:600}
+.empty{padding:28px 0;color:var(--mute)}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:5}
+.sheet{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-radius:18px 18px 0 0;padding:18px max(4vw,16px) calc(18px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .2s ease;z-index:6;max-width:720px;margin:0 auto;box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+.open .scrim{display:block}.open .sheet{transform:none}
+.sheet h3{font:800 20px/1.2 Archivo,sans-serif;margin:0 0 4px}
+.sheet .m{color:var(--mute);font-size:14px;margin:0 0 14px}
+.act{display:flex;align-items:center;justify-content:center;width:100%;height:56px;border-radius:12px;font:800 18px Archivo,sans-serif;text-decoration:none;margin-bottom:10px;cursor:pointer;border:0}
+[hidden]{display:none!important}
+.act.pri{background:var(--ink);color:var(--bg)}
+.act.sec{background:var(--chip);color:var(--ink)}
+.warn{font-size:14px;color:var(--red);margin:0 0 12px}
+.fb{font-size:14px;color:var(--mute);text-align:center;margin:4px 0 0}.fb a{color:var(--mute)}
+.test{border-top:1px dashed var(--line);margin-top:8px;padding-top:10px;font-size:13px;color:var(--mute)}
+.seg{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.seg button{flex:1;min-width:90px;height:40px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--ink);font:600 14px Archivo,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{border-color:var(--red);color:var(--red)}
+.seg button:disabled{opacity:.4}
+.close{position:absolute;top:10px;right:10px;width:44px;height:44px;border:0;background:none;font-size:22px;color:var(--mute);cursor:pointer}
+footer{color:var(--mute);font-size:13px;margin-top:26px}
+@media (prefers-reduced-motion:reduce){.sheet{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>iPage Finder</h1>
+    <p class="sub">Type a product code, model name or bulletin number.</p>
+  </header>
+  <div class="search">
+    <form class="box" id="f" role="search">
+      <input id="q" type="search" inputmode="search" autocomplete="off" autocapitalize="characters" placeholder="e.g. PX500, 1137, EC8156 config" aria-label="Search iPage">
+      <button type="button" id="clr" aria-label="Clear search">Clear</button>
+    </form>
+    <div class="chips" id="chips">
+      <button data-q="bulletin">Bulletins</button>
+      <button data-q="config sheet">Config sheets</button>
+      <button data-q="checklist">Checklists</button>
+      <button data-q="video">Videos</button>
+    </div>
+  </div>
+  <p class="count" id="count"></p>
+  <div id="out"><p class="empty">Loading…</p></div>
+  <footer id="upd"></footer>
+</div>
+
+<div id="ui">
+  <div class="scrim" id="scrim"></div>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="st">
+    <button class="close" id="x" aria-label="Close">×</button>
+    <h3 id="st"></h3>
+    <p class="m" id="sm"></p>
+    <p class="warn" id="sw" hidden></p>
+    <a class="act pri" id="view" target="_blank" rel="noopener">View the document</a>
+    <a class="act sec" id="page" target="_blank" rel="noopener">Go to its page</a>
+    <p class="fb" id="fb">Having trouble? <a id="direct" target="_blank" rel="noopener">Open the file directly</a></p>
+  </div>
+</div>
+
+<script>
+{
+const BASE='https://xerox-ipages.atlassian.net/wiki';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let DOCS=[];
+const PRI={'Configuration Sheet':0,'Bulletin':1,'Checklist':2,'Installation Instructions':3,'Docking & Connection Guide':4,'Wordless Instructions':5,'Step-by-Step Procedure':6,'Accessory / Kit Instructions':7,'Launch Memo':8,'Troubleshooting':9,'Install / Deservice Matrix':10,'Carrier Manual':11,'Video':12};
+const SYN={CONFIG:'CONFIGURATION',CONFIGURATION:'CONFIGURATION',MANUAL:'MANUAL',CHECK:'CHECKLIST',VIDEOS:'VIDEO',BULLETINS:'BULLETIN',INSTALL:'INSTALL',DOCKING:'DOCKING'};
+const norm=s=>String(s).toUpperCase().replace(/[®™]/g,'').replace(/[^A-Z0-9]+/g,' ').trim();
+const dl=d=>d.u?BASE+d.u:`${BASE}/download/attachments/${d.pid}/${encodeURIComponent(d.f)}`;
+const viewer=d=>'https://docs.google.com/viewer?url='+encodeURIComponent(dl(d));
+const pageUrl=d=>`${BASE}/spaces/EP/pages/${d.g||d.pid}`;
+const size=s=>s==null?'':(s<1?Math.max(.1,s).toFixed(1):Math.round(s))+' MB';
+
+function prep(){
+  for(const d of DOCS){
+    d.h=' '+norm([d.n,d.c,d.p,d.t,d.b,d.t==='Video'?'VIDEO':''].join(' '))+' ';
+    d.cs=new Set(norm(d.c+' '+d.p.split(' - ')[0]).split(' '));
+    d.bn=d.b?parseInt(d.b,10):0;
+  }
+}
+function search(q){
+  const toks=norm(q).split(' ').filter(Boolean).map(t=>SYN[t]||t);
+  if(!toks.length) return null;
+  const res=[];
+  for(const d of DOCS){
+    let sc=0,ok=true;
+    for(const t of toks){
+      if(/^\d{3,4}[A-Z]?$/.test(t)&&d.b&&(d.b===t||d.b.startsWith(t))){sc+=50;continue}
+      if(d.cs.has(t)){sc+=30;continue}
+      if(d.h.includes(' '+t+' ')){sc+=12;continue}
+      if(d.h.includes(' '+t)){sc+=6;continue}
+      if(t.length>=3&&d.h.includes(t)){sc+=2;continue}
+      ok=false;break;
+    }
+    if(ok)res.push([sc,d]);
+  }
+  res.sort((a,b)=>b[0]-a[0]||(PRI[a[1].t]??20)-(PRI[b[1].t]??20)||b[1].bn-a[1].bn||(a[1].s||0)-(b[1].s||0));
+  return res.map(r=>r[1]);
+}
+function row(d,i){
+  const big=d.s>20?`<span class="big">${size(d.s)}</span>`:size(d.s);
+  const tag=d.t==='Bulletin'?`<span class="tag b">Bulletin ${esc(d.b)}</span>`:`<span class="tag">${esc(d.t)}</span>`;
+  return `<button class="row" data-i="${i}"><span class="t">${esc(d.n)}</span><span class="m">${tag}${esc(d.p)}</span><span class="k">${big}</span></button>`;
+}
+let shown=[];
+function render(){
+  const q=$('q').value;
+  const r=search(q);
+  if(!r){
+    shown=DOCS.filter(d=>d.t==='Bulletin').sort((a,b)=>b.bn-a.bn).slice(0,8);
+    $('count').textContent='';
+    $('out').innerHTML='<h2>Newest bulletins</h2>'+shown.map(row).join('');
+    return;
+  }
+  shown=r.slice(0,60);
+  $('count').textContent=r.length?`${r.length} match${r.length>1?'es':''}${r.length>60?', showing the best 60':''}`:'';
+  $('out').innerHTML=r.length?shown.map(row).join(''):`<p class="empty">Nothing found for “${esc(q)}”. Try just the product code, like PQ6, or the model, like PX300.</p>`;
+}
+let cur=null;
+function fill(d){
+  cur=d;
+  $('st').textContent=d.n;
+  $('sm').textContent=[d.t==='Bulletin'?'Bulletin '+d.b:d.t,d.p,size(d.s)].filter(Boolean).join(' · ');
+  const w=$('sw');
+  if(d.x==='PDF'&&d.s>20){w.hidden=false;w.textContent=`Large manual (${size(d.s)}). It's too big to preview, so it opens on its iPage page. It may be slow without Wi-Fi.`}
+  else if(d.s>20){w.hidden=false;w.textContent=`Large file (${size(d.s)}). It may be slow without Wi-Fi.`}else w.hidden=true;
+  const pdf=d.x==='PDF', tooBig=pdf&&d.s>20;
+  $('view').href=pdf&&!tooBig?viewer(d):pageUrl(d);
+  $('view').textContent=!pdf?'Watch on its page':tooBig?'Open on its page':'View the document';
+  $('page').hidden=!pdf||tooBig;
+  $('page').href=pageUrl(d);
+  $('fb').hidden=!pdf;$('direct').href=dl(d);
+}
+function openSheet(d){fill(d);document.body.classList.add('open');$('view').focus()}
+function closeSheet(){document.body.classList.remove('open');cur=null}
+
+$('out').addEventListener('click',e=>{const b=e.target.closest('.row');if(b)openSheet(shown[+b.dataset.i])});
+$('q').addEventListener('input',render);
+$('f').addEventListener('submit',e=>{e.preventDefault();$('q').blur()});
+$('clr').addEventListener('click',()=>{$('q').value='';render();$('q').focus()});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('q').value=b.dataset.q;render()}});
+$('scrim').addEventListener('click',closeSheet);$('x').addEventListener('click',closeSheet);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+
+fetch('data.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{DOCS=Array.isArray(j)?j:j.docs;if(j.updated){const d=new Date(j.updated);$('upd').textContent='Catalogue updated '+d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})+' from iPage.'}prep();render()}).catch(()=>{$('out').innerHTML='<p class="empty">Could not load the catalogue. Check your connection and reload.</p>'});
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>
