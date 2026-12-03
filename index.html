@@ -53,6 +53,8 @@ h2{font:800 15px Archivo,sans-serif;margin:22px 0 4px;color:var(--mute)}
 [hidden]{display:none!important}
 .act.pri{background:var(--ink);color:var(--bg)}
 .act.sec{background:var(--chip);color:var(--ink)}
+.act.train{background:none;color:var(--ink);border:2px solid var(--red)}
+.tn{font-size:13px;color:var(--mute);text-align:center;margin:-4px 0 12px}
 .warn{font-size:14px;color:var(--red);margin:0 0 12px}
 .fb{font-size:14px;color:var(--mute);text-align:center;margin:4px 0 0}.fb a{color:var(--mute)}
 .test{border-top:1px dashed var(--line);margin-top:8px;padding-top:10px;font-size:13px;color:var(--mute)}
@@ -97,6 +99,8 @@ footer{color:var(--mute);font-size:13px;margin-top:26px}
     <p class="warn" id="sw" hidden></p>
     <a class="act pri" id="view" target="_blank" rel="noopener">View the document</a>
     <a class="act sec" id="page" target="_blank" rel="noopener">Go to its page</a>
+    <a class="act train" id="train" target="_blank" rel="noopener" hidden>Take the training</a>
+    <p class="tn" id="tn" hidden></p>
     <p class="fb" id="fb">Having trouble? <a id="direct" target="_blank" rel="noopener">Open the file directly</a></p>
   </div>
 </div>
@@ -107,6 +111,9 @@ const BASE='https://xerox-ipages.atlassian.net/wiki';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let DOCS=[];
+const LITMOS='https://xeroxinstallers.litmos.com/';
+let TRAIN={pages:{},courses:{}};
+fetch('courses.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{TRAIN=j;if(cur)fill(cur)}).catch(()=>{});
 const PRI={'Configuration Sheet':0,'Bulletin':1,'Checklist':2,'Installation Instructions':3,'Docking & Connection Guide':4,'Wordless Instructions':5,'Step-by-Step Procedure':6,'Accessory / Kit Instructions':7,'Launch Memo':8,'Troubleshooting':9,'Install / Deservice Matrix':10,'Carrier Manual':11,'Video':12};
 const SYN={CONFIG:'CONFIGURATION',CONFIGURATION:'CONFIGURATION',MANUAL:'MANUAL',CHECK:'CHECKLIST',VIDEOS:'VIDEO',BULLETINS:'BULLETIN',INSTALL:'INSTALL',DOCKING:'DOCKING'};
 const norm=s=>String(s).toUpperCase().replace(/[®™]/g,'').replace(/[^A-Z0-9]+/g,' ').trim();
@@ -174,6 +181,9 @@ function fill(d){
   $('page').hidden=!pdf||tooBig;
   $('page').href=pageUrl(d);
   $('fb').hidden=!pdf;$('direct').href=dl(d);
+  const cid=TRAIN.pages[d.pid]||TRAIN.pages[d.g], t=$('train'), tn=$('tn');
+  t.hidden=tn.hidden=!cid;
+  if(cid){t.href=LITMOS+'?C='+encodeURIComponent(cid);tn.textContent=(TRAIN.courses[cid]||'Training course')+' · Log in with your Litmos account'}
 }
 function openSheet(d){fill(d);document.body.classList.add('open');$('view').focus()}
 function closeSheet(){document.body.classList.remove('open');cur=null}
